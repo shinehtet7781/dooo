@@ -1,0 +1,312 @@
+import React, { useMemo, useState } from "react";
+
+export default function GoldDepositApp() {
+  const today = new Date().toISOString().slice(0, 10);
+
+  const [deposits, setDeposits] = useState({
+    "2025-01-02": [
+      { id: 1, name: "ရွှေဆွဲကြိုး", qty: 1, unit: "ကျပ်" },
+      { id: 2, name: "ရွှေလက်စွပ်", qty: 2, unit: "ကွင်း" },
+    ],
+    "2025-01-03": [
+      { id: 3, name: "ရွှေနားကပ်", qty: 1, unit: "စုံ" },
+      { id: 4, name: "ရွှေဘယက်", qty: 1, unit: "ခု" },
+    ],
+  });
+
+  const [form, setForm] = useState({
+    id: null,
+    date: today,
+    oldDate: null,
+    name: "",
+    qty: "",
+    unit: "",
+  });
+
+  const [isEditing, setIsEditing] = useState(false);
+
+  const sortedDates = useMemo(
+    () => Object.keys(deposits).sort((a, b) => new Date(b) - new Date(a)),
+    [deposits]
+  );
+
+  const formatDate = (date) => {
+    const [year, month, day] = date.split("-");
+    return `${day}/${month}/${year}`;
+  };
+
+  const resetForm = () => {
+    setForm({
+      id: null,
+      date: today,
+      oldDate: null,
+      name: "",
+      qty: "",
+      unit: "",
+    });
+    setIsEditing(false);
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (!form.date || !form.name.trim() || !form.qty || !form.unit.trim()) {
+      return;
+    }
+
+    const item = {
+      id: form.id || Date.now(),
+      name: form.name.trim(),
+      qty: Number(form.qty),
+      unit: form.unit.trim(),
+    };
+
+    setDeposits((prev) => {
+      const updated = { ...prev };
+
+      if (isEditing && form.oldDate) {
+        updated[form.oldDate] = (updated[form.oldDate] || []).filter(
+          (entry) => entry.id !== form.id
+        );
+
+        if (updated[form.oldDate].length === 0) {
+          delete updated[form.oldDate];
+        }
+      }
+
+      updated[form.date] = [...(updated[form.date] || []), item];
+
+      return updated;
+    });
+
+    resetForm();
+  };
+
+  const handleEdit = (date, item) => {
+    setForm({
+      id: item.id,
+      date,
+      oldDate: date,
+      name: item.name,
+      qty: item.qty,
+      unit: item.unit,
+    });
+    setIsEditing(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleDelete = (date, id) => {
+    setDeposits((prev) => {
+      const updated = { ...prev };
+      updated[date] = updated[date].filter((item) => item.id !== id);
+
+      if (updated[date].length === 0) {
+        delete updated[date];
+      }
+
+      return updated;
+    });
+  };
+
+  const getSummary = (items, date) => {
+    const text = items
+      .map((item) => `${item.name} ${item.qty} ${item.unit}`)
+      .join("၊ ");
+
+    return `${formatDate(date)} ရက်နေ့တွင် အပ်နှံထားသော ပစ္စည်းများမှာ ${text} ဖြစ်ပါသည်။ စုစုပေါင်း ပစ္စည်းအမျိုးအမည် ${items.length} မျိုးရှိပါသည်။`;
+  };
+
+  const EditIcon = () => (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+    </svg>
+  );
+
+  const DeleteIcon = () => (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V4h8v2" />
+      <path d="M19 6l-1 14H6L5 6" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+    </svg>
+  );
+
+  return (
+    <main className="min-h-screen bg-slate-50 px-4 py-6 font-sans text-slate-800">
+      <div className="mx-auto max-w-lg space-y-6">
+        <section className="rounded-2xl bg-white p-5 shadow-sm">
+          <h1 className="mb-4 text-xl font-bold text-slate-900">
+            Gold Deposit Management
+          </h1>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium">ရက်စွဲ</label>
+              <input
+                type="date"
+                name="date"
+                value={form.date}
+                onChange={handleChange}
+                className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-600"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm font-medium">
+                အမျိုးအမည်
+              </label>
+              <input
+                type="text"
+                name="name"
+                value={form.name}
+                onChange={handleChange}
+                placeholder="ဥပမာ - ရွှေဆွဲကြိုး"
+                className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-600"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-sm font-medium">
+                  အရေအတွက်
+                </label>
+                <input
+                  type="number"
+                  name="qty"
+                  value={form.qty}
+                  onChange={handleChange}
+                  min="1"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-600"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium">ယူနစ်</label>
+                <input
+                  type="text"
+                  name="unit"
+                  value={form.unit}
+                  onChange={handleChange}
+                  placeholder="ကျပ် / ခု"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-600"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                type="submit"
+                className="flex-1 rounded-xl bg-blue-700 px-4 py-3 font-semibold text-white transition hover:bg-blue-800"
+              >
+                {isEditing ? "ပြင်ဆင်မည်" : "အသစ်ထည့်မည်"}
+              </button>
+
+              {isEditing && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="rounded-xl bg-slate-100 px-4 py-3 font-semibold text-slate-700 transition hover:bg-slate-200"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          </form>
+        </section>
+
+        {sortedDates.length === 0 ? (
+          <section className="rounded-2xl bg-white p-8 text-center shadow-sm">
+            <p className="text-slate-500">အပ်နှံထားသော စာရင်းမရှိသေးပါ။</p>
+          </section>
+        ) : (
+          sortedDates.map((date) => (
+            <section key={date} className="space-y-4">
+              <div className="rounded-2xl bg-gradient-to-r from-blue-700 to-purple-500 p-6 text-white shadow-sm">
+                <h2 className="text-lg font-bold">Gold Deposit</h2>
+                <p className="mt-1 text-sm opacity-90">
+                  ရက်စွဲ: {formatDate(date)}
+                </p>
+              </div>
+
+              <div className="overflow-hidden rounded-xl bg-white shadow-sm">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] text-left text-sm">
+                    <thead className="bg-slate-100 text-slate-700">
+                      <tr>
+                        <th className="px-4 py-3">စဉ်</th>
+                        <th className="px-4 py-3">အမျိုးအမည်</th>
+                        <th className="px-4 py-3">အရေအတွက်</th>
+                        <th className="px-4 py-3">ယူနစ်</th>
+                        <th className="px-4 py-3 text-center">
+                          လုပ်ဆောင်ချက်
+                        </th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {deposits[date].map((item, index) => (
+                        <tr
+                          key={item.id}
+                          className="border-t border-slate-100 transition hover:bg-slate-50"
+                        >
+                          <td className="px-4 py-3">{index + 1}</td>
+                          <td className="px-4 py-3 font-medium">
+                            {item.name}
+                          </td>
+                          <td className="px-4 py-3">{item.qty}</td>
+                          <td className="px-4 py-3">{item.unit}</td>
+                          <td className="px-4 py-3">
+                            <div className="flex justify-center gap-2">
+                              <button
+                                onClick={() => handleEdit(date, item)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                              >
+                                <EditIcon />
+                                Edit
+                              </button>
+
+                              <button
+                                onClick={() => handleDelete(date, item.id)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                              >
+                                <DeleteIcon />
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-amber-50 p-4 text-sm leading-7 text-amber-800 shadow-sm">
+                {getSummary(deposits[date], date)}
+              </div>
+            </section>
+          ))
+        )}
+      </div>
+    </main>
+  );
+}
